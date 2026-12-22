@@ -58,13 +58,13 @@ cask "wine-opengl-core-context-compat-fix" do
   postflight_steps do
     # Avoid the Gatekeeper hang seen on first launch of this unsigned build.
     run "/usr/bin/xattr",
-        args: ["-dr", "com.apple.quarantine", "{{appdir}}/Wine Stable.app"],
+        args:         ["-dr", "com.apple.quarantine", "{{appdir}}/Wine Stable.app"],
         must_succeed: false
 
     # Allow Wine's macOS driver to create the OpenGL 3.3 core context these
     # demos request without the forward-compatible flag.
     run "/usr/bin/perl",
-        args: ["-MDigest::SHA=sha256_hex", "-e", <<~'PERL', "{{appdir}}/Wine Stable.app/Contents/Resources/wine/lib/wine/x86_64-unix/winemac.so"],
+        args:           ["-MDigest::SHA=sha256_hex", "-e", <<~'PERL', "winemac.so"],
           my ($f) = @ARGV;
           open my $fh, "<:raw", $f or die "open $f: $!";
           local $/; my $b = <$fh>; close $fh;
@@ -86,12 +86,14 @@ cask "wine-opengl-core-context-compat-fix" do
           close $out;
           print "Patched winemac.so for macOS OpenGL 3.3 core contexts\n";
         PERL
-        env: { "EXPECTED_SHA" => "7687c4095ea6dba1761052ac19d46db3409a36f2bc827b79c6e32bf779df59f4" },
+        env:            { "EXPECTED_SHA" => "7687c4095ea6dba1761052ac19d46db3409a36f2bc827b79c6e32bf779df59f4" },
+        chdir:          "{{appdir}}/Wine Stable.app/Contents/Resources/wine/lib/wine/x86_64-unix",
         writable_paths: ["{{appdir}}/Wine Stable.app/Contents/Resources/wine/lib/wine/x86_64-unix"],
-        print_stdout: true
+        print_stdout:   true
 
     run "/usr/bin/codesign",
-        args: ["--force", "-s", "-", "{{appdir}}/Wine Stable.app/Contents/Resources/wine/lib/wine/x86_64-unix/winemac.so"],
+        args:           ["--force", "-s", "-", "winemac.so"],
+        chdir:          "{{appdir}}/Wine Stable.app/Contents/Resources/wine/lib/wine/x86_64-unix",
         writable_paths: ["{{appdir}}/Wine Stable.app/Contents/Resources/wine/lib/wine/x86_64-unix"]
   end
 
