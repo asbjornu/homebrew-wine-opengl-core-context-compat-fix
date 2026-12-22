@@ -64,3 +64,15 @@ brew uninstall --cask wine-opengl-core-context-compat-fix
 - **What is distributed:** This tap only contains Homebrew cask metadata and the patch steps. The Wine archive is downloaded directly from the upstream [Gcenx/macOS_Wine_builds](https://github.com/Gcenx/macOS_Wine_builds) release.
 - **Not affiliated with upstream:** This is an unofficial compatibility patch, not part of WineHQ or Gcenx's Wine builds. Credit for Wine and the macOS Wine builds belongs to their respective authors.
 - **Maintenance:** The cask is based on [`Gcenx/homebrew-wine`](https://github.com/Gcenx/homebrew-wine). The included GitHub Actions workflows run Homebrew tap syntax/audit checks and watch for upstream version bumps.
+
+## Automated updates
+
+- **Wine cask:** `.github/workflows/autobump.yml` runs `brew bump --no-fork --open-pr --bump-synced --tap="$TAP_NAME"` every 6 hours, and can also be triggered manually with `workflow_dispatch`. It uses the cask's `livecheck` block to detect new [Gcenx/macOS_Wine_builds](https://github.com/Gcenx/macOS_Wine_builds) releases and opens a pull request updating `version` and `sha256`.
+- **GitHub Actions:** `.github/dependabot.yml` checks the workflow actions weekly and opens grouped pull requests.
+- **Local update:** after a pull request is merged, run `brew update` to refresh the tap checkout, then `brew upgrade --cask wine-opengl-core-context-compat-fix` to install the updated cask.
+
+Renovate and Dependabot do not natively support Homebrew cask `version`/`sha256` updates (Renovate's `homebrew` manager only covers Formula files), so Homebrew's built-in `brew bump` workflow is the appropriate mechanism for this repository.
+
+### Patch guard when Wine updates
+
+The autobump pull request updates the cask's `version` and `sha256` automatically, but the `winemac.so` patch itself is version-specific. If a new Wine build changes the driver's hash or patch offset, the macOS CI install/postflight will fail intentionally. Update `EXPECTED_SHA` (the SHA-256 of the unpatched `winemac.so.orig`) and, if necessary, the patch offset/signature bytes in `Casks/wine-opengl-core-context-compat-fix.rb` before merging. Do not auto-merge new Wine bumps without verifying the patch.
